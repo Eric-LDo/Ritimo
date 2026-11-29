@@ -1,4 +1,8 @@
-export default function InputEmail() {
+type Props ={
+    error?:boolean
+}
+
+export default function InputEmail({error}:Props) {
     return(
         <div className="input-label">
             <label htmlFor="email">E-mail</label>
@@ -9,6 +13,7 @@ export default function InputEmail() {
                 type="email"
                 autoComplete="email"
                 placeholder="voce@exemplo.com"
+                className={error? "border-danger" : ""}
                 required
             />
         </div>

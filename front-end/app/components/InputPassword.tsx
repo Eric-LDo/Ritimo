@@ -3,20 +3,23 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 
-type Props = {
-  autoComplete?: "current-password" | "new-password";
+type PasswordProps = {
+  error?:boolean;
+  placeholder?:string;
+  label?:string
 };
 
 
 
-const InputPassword = ({ autoComplete = "current-password" }: Props) => {
+
+const InputPassword = ({ error, label="Senha", placeholder="Sua senha"}: PasswordProps) => {
   const [visivel, setVisivel] = useState(false);
   const Icone = visivel ? EyeOff : Eye;
 
   return (
     <div className="input-label">
       <label htmlFor="senha" className="">
-        Senha
+        {label}
       </label>
 
       <div className="relative">
@@ -24,9 +27,8 @@ const InputPassword = ({ autoComplete = "current-password" }: Props) => {
           id="senha"
           name="senha"
           type={visivel ? "text" : "password"}
-          autoComplete={autoComplete}
-          placeholder="Sua senha"
-          className=""
+          placeholder={placeholder}
+          className={error? "border-danger" : ""}
           required
         />
 
@@ -43,4 +45,5 @@ const InputPassword = ({ autoComplete = "current-password" }: Props) => {
     </div>
   );
 }
+
 export default InputPassword

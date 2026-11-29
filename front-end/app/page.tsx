@@ -4,17 +4,17 @@
 
 import InputEmail from "./components/InputEmail";
 import InputPassword  from "./components/InputPassword";
+import AvisoErro from "./components/AvisoErro"
+import { useState } from "react";
+import Logo from "./components/Logo";
 
 
 export default function Home() {
-  const []
+  const [ error, setError ] = useState('')
   return (
     <div className="flex justify-center items-center h-screen">
         <main className="w-drawer gap-8 flex flex-col ">
-          <div className="flex items-center gap-2 size-5">
-            <img src="logo.svg" alt="logo" />
-            ritimo
-          </div>
+          <Logo />
           <div>
             <h1 className="text-title" >Entrar</h1>
             <p>Que bom te ver de novo continue de onde parou na sua semana.</p>
@@ -24,7 +24,7 @@ export default function Home() {
               <img src="google.svg" alt="icone da google" />
               Continuar com Google
             </button>
-            
+            {error && <AvisoErro>{error}</AvisoErro>}
             <div className="my-4 flex items-center gap-3">
               <span aria-hidden="true" className="h-px flex-1 bg-divider" />
               <span className="whitespace-nowrap text-small text-muted">
@@ -32,8 +32,12 @@ export default function Home() {
               </span>
               <span aria-hidden="true" className="h-px flex-1 bg-divider" />
             </div>
-            <InputEmail/>
-            <InputPassword/>
+            <InputEmail 
+              error={error? true: false} 
+            />
+            <InputPassword
+              error={error? true: false}
+            />
             <div className="w-full flex justify-end"><a
                   href="#"
                   className="text-small-strong text-text-muted hover:text-primary-text underline"
@@ -42,7 +46,7 @@ export default function Home() {
             </a></div>
             <button className="ritmo-primary" type="submit">Entrar</button>
           </form>
-        <span className="w-full flex justify-center gap-1">Ainda não tem conta? <a href="" className="text-primary-text underline">Criar conta</a></span>
+          <span className="w-full flex justify-center gap-1">Ainda não tem conta? <a href="create" className="text-primary-text underline">Criar conta</a></span>
         </main>
     </div>
   );

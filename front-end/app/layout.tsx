@@ -20,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="pt-br"
       className={`${inter.variable} h-full antialiased pt-4`}
     >
-      <body className="min-h-full flex flex-col bg-bg">{children}</body>
+      <body className="min-h-full flex flex-col bg-bg" suppressHydrationWarning>{children}</body>
     </html>
   );
 }

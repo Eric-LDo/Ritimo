@@ -11,6 +11,7 @@ import InputEmail from "./components/InputEmail"
 import InputPassword from "./components/InputPassword"
 import { AuthFooter, AuthHeader, AuthLayout, FooterLink } from "./components/AuthLayout"
 import { AuthService } from "./services/auth/auth.service"
+import { GuestOnly } from "./components/AuthGate"
 import { noticeFromUrl, isValidEmail, messages, translateError, type Notice } from "./lib/auth-helpers"
 
 
@@ -21,6 +22,10 @@ function UrlNotice({ position }: { position: "top" | "form" }) {
 }
 
 export default function Home() {
+  return <GuestOnly><LoginForm /></GuestOnly>
+}
+
+function LoginForm() {
 
   const router = useRouter()
   const [email, setEmail] = useState("")

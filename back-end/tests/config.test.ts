@@ -15,6 +15,16 @@ describe("config", () => {
     expect(config.corsAllowedOrigins).toEqual(["http://localhost:3000"])
   })
 
+  test("usa o fuso de São Paulo e 30 minutos para o link de recuperação por padrão", () => {
+    const config = loadConfig({ DATABASE_URL: "postgres://x", JWT_SECRET: "x" })
+    expect(config.timeZone).toBe("America/Sao_Paulo")
+    expect(config.passwordResetTtlSeconds).toBe(1800)
+  })
+
+  test("recusa fuso horário inválido", () => {
+    expect(() => loadConfig({ DATABASE_URL: "postgres://x", JWT_SECRET: "x", APP_TIME_ZONE: "Lugar/Nenhum" })).toThrow("fuso")
+  })
+
   test("converte durações", () => {
     expect(parseDuration("30s")).toBe(30)
     expect(parseDuration("15m")).toBe(900)

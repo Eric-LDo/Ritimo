@@ -20,15 +20,16 @@ export type WeekState = {
 
 const CACHE_KEY = "ritmo:week"
 
-// Escolhe a fonte de dados: a API quando NEXT_PUBLIC_GOALS_SOURCE=api, senão o protótipo em memória
+// Escolhe a fonte de dados: a API por padrão; o protótipo em memória só com NEXT_PUBLIC_GOALS_SOURCE=demo
 function createGateway(): GoalsGateway {
-  return process.env.NEXT_PUBLIC_GOALS_SOURCE === "api" ? new ApiGoalsGateway() : new DemoGoalsGateway()
+  return process.env.NEXT_PUBLIC_GOALS_SOURCE === "demo" ? new DemoGoalsGateway() : new ApiGoalsGateway()
 }
 
 function readCache(): { week: Week; user: CurrentUser | null; savedAt: string } | null {
   try {
     const raw = window.localStorage.getItem(CACHE_KEY)
-    return raw ? JSON.parse(raw) : null
+    const cache = raw ? JSON.parse(raw) : null
+    return cache && cache.week.end >= dayKey(new Date()) ? cache : null
   } catch {
     return null
   }
@@ -44,12 +45,50 @@ function writeCache(week: Week, user: CurrentUser | null) {
 export class WeekStore {
   private state: WeekState = { status: "idle", week: null, user: null, savedAt: null, fromCache: false }
   private listeners = new Set<() => void>()
+  private loadedDay: string | null = null
+  private stopWatching: (() => void) | null = null
 
   constructor(private readonly gateway: GoalsGateway) {}
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener)
-    return () => this.listeners.delete(listener)
+    if (!this.stopWatching) this.stopWatching = this.watchDayChange()
+    return () => {
+      this.listeners.delete(listener)
+      if (this.listeners.size === 0) {
+        this.stopWatching?.()
+        this.stopWatching = null
+      }
+    }
+  }
+
+  private watchDayChange() {
+    if (typeof window === "undefined") return () => {}
+    let timer: number | undefined
+
+    const scheduleMidnight = () => {
+      const now = new Date()
+      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5)
+      timer = window.setTimeout(() => {
+        void this.refreshIfDayChanged()
+        scheduleMidnight()
+      }, nextMidnight.getTime() - now.getTime())
+    }
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void this.refreshIfDayChanged()
+    }
+
+    scheduleMidnight()
+    document.addEventListener("visibilitychange", onVisible)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener("visibilitychange", onVisible)
+    }
+  }
+
+  private async refreshIfDayChanged() {
+    if (this.state.status === "ready" && this.loadedDay !== dayKey(new Date())) await this.load({ silent: true })
   }
 
   getSnapshot = () => this.state
@@ -70,14 +109,21 @@ export class WeekStore {
     if (this.state.status === "idle") void this.load()
   }
 
+  reset() {
+    this.loadedDay = null
+    this.set({ status: "idle", week: null, user: null, savedAt: null, fromCache: false })
+  }
+
   // Busca a semana; sem conexão e com cache, mostra o cache marcado como fromCache
-  async load() {
-    this.set({ status: "loading" })
+  async load({ silent = false }: { silent?: boolean } = {}) {
+    if (!silent || !this.state.week) this.set({ status: "loading" })
     try {
       const [week, user] = await Promise.all([this.gateway.getWeek(), this.gateway.getCurrentUser().catch(() => null)])
       writeCache(week, user)
+      this.loadedDay = dayKey(new Date())
       this.set({ status: "ready", week, user, savedAt: new Date().toISOString(), fromCache: false })
     } catch (error) {
+      if (silent && this.state.week) return
       const cache = error instanceof ApiError && error.status === 0 ? readCache() : null
       if (cache) this.set({ status: "ready", ...cache, fromCache: true })
       else this.set({ status: "error" })

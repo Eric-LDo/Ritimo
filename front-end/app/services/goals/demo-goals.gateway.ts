@@ -19,7 +19,6 @@ export type DemoScenario =
   | "complete-error"
 
 const DELAY_MS = 600
-const WEEK_START = "2026-11-22"
 
 const figmaGoals: Goal[] = [
   { id: "meditar", name: "Meditar", target: 5 },
@@ -51,20 +50,33 @@ const figmaHistory: [string, number, number, number][] = [
 function at(day: string, hour: number, minute: number) {
   const date = parseDay(day)
   date.setHours(hour, minute)
+  const now = new Date()
+  if (date > now) return new Date(Math.max(parseDay(day).getTime(), now.getTime() - (60 - minute) * 60_000)).toISOString()
   return date.toISOString()
 }
 
-function spread(goal: Goal, count: number, today: string, index: number): Completion[] {
+function currentWeek() {
+  const today = dayKey(new Date())
+  const elapsed = parseDay(today).getDay() + 1
+  const start = addDays(today, -(elapsed - 1))
+  return { today, start, end: addDays(start, 6), elapsed }
+}
+
+function dayBack(today: string, daysAgo: number, elapsed: number) {
+  return addDays(today, -(daysAgo % elapsed))
+}
+
+function spread(goal: Goal, count: number, today: string, elapsed: number, index: number): Completion[] {
   return Array.from({ length: count }, (_, i) => ({
     id: `${goal.id}-${i}`,
     goalId: goal.id,
-    completedAt: at(addDays(today, -i), 6 + ((index * 3 + i * 5) % 15), (index * 11 + i * 7) % 60),
+    completedAt: at(dayBack(today, i, elapsed), 6 + ((index * 3 + i * 5) % 15), (index * 11 + i * 7) % 60),
   }))
 }
 
 function buildWeek(scenario: DemoScenario): Week {
-  const today = scenario === "completed" ? addDays(WEEK_START, 6) : addDays(WEEK_START, 4)
-  const base = { start: WEEK_START, end: addDays(WEEK_START, 6), today }
+  const { today, start, end, elapsed } = currentWeek()
+  const base = { start, end, today }
 
   if (scenario === "empty") return { ...base, goals: [], completions: [] }
   if (scenario === "nothing") return { ...base, goals: [...figmaGoals], completions: [] }
@@ -75,16 +87,16 @@ function buildWeek(scenario: DemoScenario): Week {
   }
 
   if (scenario === "completed") {
-    return { ...base, goals: [...figmaGoals], completions: figmaGoals.flatMap((goal, i) => spread(goal, goal.target, today, i)) }
+    return { ...base, goals: [...figmaGoals], completions: figmaGoals.flatMap((goal, i) => spread(goal, goal.target, today, elapsed, i)) }
   }
 
   const goals = scenario === "many" ? [...figmaGoals, ...extraGoals] : [...figmaGoals]
   const completions = figmaHistory.map(([goalId, daysAgo, hour, minute], i) => ({
     id: `demo-${i}`,
     goalId,
-    completedAt: at(addDays(today, -daysAgo), hour, minute),
+    completedAt: at(dayBack(today, daysAgo, elapsed), hour, minute),
   }))
-  if (scenario === "many") extraGoals.forEach((goal, i) => completions.push(...spread(goal, [2, 4, 1, 1, 3][i], today, i)))
+  if (scenario === "many") extraGoals.forEach((goal, i) => completions.push(...spread(goal, [2, 4, 1, 1, 3][i], today, elapsed, i)))
 
   return { ...base, goals, completions }
 }

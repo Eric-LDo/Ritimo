@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ritmo — Front-end
 
-## Getting Started
+Next.js 16 (App Router), React 19, TypeScript e Tailwind CSS v4.
 
-First, run the development server:
+## Como rodar
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local
+npm run dev                 # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+A API precisa estar rodando (veja o [README do back-end](../back-end/README.md)).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variável | Padrão | Para que serve |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | — | Endereço da API, por exemplo `http://localhost:3333` |
+| `NEXT_PUBLIC_GOALS_SOURCE` | `api` | `demo` usa dados de exemplo nas telas de metas, sem precisar do back de metas |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+No modo `demo`, dá para ver cada estado do Figma pela URL: `/home?demo=loading`, `error`, `empty`, `nothing`, `completed`, `single`, `many`, `offline`, `save-error`, `delete-error` ou `complete-error`.
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run dev       # servidor de desenvolvimento
+npm run build     # build de produção
+npm run lint      # ESLint
+npm test          # testes das regras (node --test)
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Rotas
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Rota | Tela |
+| --- | --- |
+| `/` | Entrar |
+| `/create` | Criar conta |
+| `/forget` · `/link-sent` · `/link-expired` · `/new-password` | Recuperação de senha |
+| `/auth/google` | Retorno do login com Google |
+| `/home` | Semana |
+| `/goals` | Suas metas |
 
-## Deploy on Vercel
+`/home` e `/goals` exigem sessão; `/`, `/create` e `/forget` mandam para `/home` quem já está logado.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Organização
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+app/
+  (pages)/          telas por rota
+  components/       componentes do design system (Button, Field, Chip, Drawer, Dialog, Stepper, Toast…)
+  lib/              regras puras (auth-helpers, week) e hooks (useOnline, useToast, useCountdown)
+  services/         API, sessão, autenticação e metas (GoalsGateway + store da semana)
+  types/            contratos com a API
+  globals.css       tokens do Figma no @theme do Tailwind
+tests/              testes das regras de autenticação e da semana
+```

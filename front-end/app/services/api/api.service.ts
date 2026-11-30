@@ -1,5 +1,13 @@
 import { SessionService } from "../auth/session.service";
+import type { AuthResponseType } from "@/app/types/AuthResponse"
 
+
+export type RefreshResult = "ok" | "unauthorized" | "offline"
+
+let refreshing: Promise<RefreshResult> | null = null
+
+export const SESSION_EXPIRED_PATH = "/?session=expired"
+export const SESSION_EXPIRED_EVENT = "ritmo:session-expired"
 
 export class ApiService {
     private static resolveBaseUrl() {
@@ -37,100 +45,85 @@ export class ApiService {
         
     
     
-    static async get(endpoint:string){
-        const token = SessionService.getToken()
-        return fetch(
-            this.buildUrl(endpoint),
-            {
-                method:'GET',
-                headers: {
-                    'Accept-Encoding': 'gzip, br, zstd',
-                    Authorization: `Bearer ${token}`
-                },
-            }
-        )
-        
+    static async refreshSession(): Promise<RefreshResult> {
+        if (!refreshing) {
+            refreshing = this.authPost("/refresh-token", {})
+                .then(async (response) => {
+                    if (!response.ok) {
+                        SessionService.logout()
+                        return "unauthorized" as const
+                    }
+                    SessionService.saveSession(await response.json() as AuthResponseType)
+                    return "ok" as const
+                })
+                .catch(() => "offline" as const)
+                .finally(() => {
+                    refreshing = null
+                })
+        }
+        return refreshing
     }
 
-    static async post(endpoint:string, body:unknown){
-        const token = SessionService.getToken()
-        return await fetch(
-            this.buildUrl(endpoint),
-            {
-                method:'POST',
-                headers: {
-                    'Accept-Encoding': 'gzip, br, zstd',
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`
-                },
-                body: JSON.stringify(body)
+    private static async authorized(endpoint: string, init: RequestInit): Promise<Response> {
+        if (!SessionService.isAuthenticated()) await this.refreshSession()
 
-            }
-        )
+        const send = () => fetch(this.buildUrl(endpoint), {
+            ...init,
+            headers: {
+                'Accept-Encoding': 'gzip, br, zstd',
+                ...init.headers,
+                Authorization: `Bearer ${SessionService.getToken()}`,
+            },
+        })
+
+        const response = await send()
+        if (response.status !== 401) return response
+
+        const refreshed = await this.refreshSession()
+        if (refreshed === "ok") {
+            const retried = await send()
+            if (retried.status !== 401) return retried
+        }
+        if (refreshed !== "offline") {
+            SessionService.logout()
+            if (typeof window !== "undefined") window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+        }
+        return response
+    }
+
+    static async get(endpoint: string) {
+        return this.authorized(endpoint, { method: 'GET' })
+    }
+
+    static async post(endpoint: string, body: unknown) {
+        return this.authorized(endpoint, {
+            method: 'POST',
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+        })
     }
 
     static async postFormData(endpoint: string, body: FormData) {
-        const token = SessionService.getToken()
-        return await fetch(
-            this.buildUrl(endpoint),
-            {
-                method: 'POST',
-                headers: {
-                    'Accept-Encoding': 'gzip, br, zstd',
-                    Authorization: `Bearer ${token}`,
-                },
-                body,
-            }
-        )
+        return this.authorized(endpoint, { method: 'POST', body })
     }
 
     static async putFormData(endpoint: string, body: FormData) {
-        const token = SessionService.getToken()
-        return await fetch(
-            this.buildUrl(endpoint),
-            {
-                method: 'PUT',
-                headers: {
-                    'Accept-Encoding': 'gzip, br, zstd',
-                    Authorization: `Bearer ${token}`,
-                },
-                body,
-            }
-        )
+        return this.authorized(endpoint, { method: 'PUT', body })
     }
 
-    static async patch(endpoint:string, body:unknown){
-        const token = SessionService.getToken()
-        return await fetch(
-            this.buildUrl(endpoint),
-            {
-                method:'PATCH',
-                headers: {
-                    'Accept-Encoding': 'gzip, br, zstd',
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`
-                },
-                body: JSON.stringify(body)
-
-            }
-        )
+    static async patch(endpoint: string, body: unknown) {
+        return this.authorized(endpoint, {
+            method: 'PATCH',
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+        })
     }
 
-    static async delete(endpoint:string, body?: unknown){
-        const token = SessionService.getToken()
+    static async delete(endpoint: string, body?: unknown) {
         const hasBody = body !== undefined
-        return await fetch(
-            this.buildUrl(endpoint),
-            {
-                method:'DELETE',
-                headers: {
-                    ...(hasBody ? { "Content-Type": "application/json" } : {}),
-                    'Accept-Encoding': 'gzip, br, zstd',
-                    Authorization: `Bearer ${token}`
-                },
-                ...(hasBody ? { body: JSON.stringify(body) } : {})
-            }
-        )
+        return this.authorized(endpoint, {
+            method: 'DELETE',
+            ...(hasBody ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
+        })
     }
-
 }

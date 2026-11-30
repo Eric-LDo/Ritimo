@@ -10,6 +10,7 @@ import { AppError } from "../src/shared/errors/app-error"
 import { silentLogger } from "../src/shared/logger"
 import { FakeGoogleOAuthClient } from "./support/fake-google-oauth.client"
 import { InMemoryUserRepository } from "./support/in-memory-user.repository"
+import { buildTestServices } from "./support/test-services"
 
 const FRONTEND_URL = "http://localhost:3000"
 
@@ -24,6 +25,7 @@ function buildTestApp() {
   const tokenService = new JwtTokenService(config.jwtSecret, config.jwtAccessTtlSeconds, config.jwtRefreshTtlSeconds)
   const authService = new AuthService(users, new BunPasswordHasher(), tokenService)
   const googleAuthService = new GoogleAuthService(users, tokenService)
+  const extra = buildTestServices(users, config)
   const app = createApp({
     config,
     logger: silentLogger,
@@ -32,6 +34,8 @@ function buildTestApp() {
     googleOAuthClient: google,
     userService: new UserService(users),
     tokenService,
+    goalService: extra.goalService,
+    passwordResetService: extra.passwordResetService,
   })
   return { app, users, google, authService, googleAuthService, tokenService }
 }

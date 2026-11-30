@@ -14,7 +14,7 @@ export interface GoalsGateway {
 // Códigos de erro que as telas tratam de forma específica; o resto vira a mensagem genérica de falha
 export const goalErrorCodes = {
   offline: "OFFLINE",
-  nameTaken: "GOAL_NAME_TAKEN",
-  alreadyDone: "GOAL_ALREADY_DONE",
-  alreadyToday: "GOAL_ALREADY_DONE_TODAY",
+  nameTaken: "goal_name_taken",
+  alreadyDone: "goal_already_done",
+  alreadyToday: "goal_already_done_today",
 } as const

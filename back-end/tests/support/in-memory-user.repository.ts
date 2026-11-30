@@ -38,4 +38,11 @@ export class InMemoryUserRepository implements UserRepository {
     user.googleId = googleId
     return user
   }
+
+  async updatePassword(userId: string, passwordHash: string) {
+    const user = this.users.find((item) => item.id === userId)
+    if (!user) throw new Error("user not found")
+    user.passwordHash = passwordHash
+    user.tokenVersion += 1
+  }
 }

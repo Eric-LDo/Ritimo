@@ -1,10 +1,9 @@
 import { eq, sql } from "drizzle-orm"
 import type { Database } from "../../database/client"
+import { isUniqueViolation } from "../../database/errors"
 import { users, type UserRow } from "../../database/schema"
 import type { NewUser, User } from "./user.entity"
 import { EmailAlreadyInUseError, type UserRepository } from "./user.repository"
-
-const UNIQUE_VIOLATION = "23505"
 
 export class DrizzleUserRepository implements UserRepository {
   constructor(private readonly db: Database) {}
@@ -43,6 +42,13 @@ export class DrizzleUserRepository implements UserRepository {
       .returning()
     return toUser(row!)
   }
+
+  async updatePassword(userId: string, passwordHash: string): Promise<void> {
+    await this.db
+      .update(users)
+      .set({ passwordHash, tokenVersion: sql`${users.tokenVersion} + 1`, updatedAt: sql`now()` })
+      .where(eq(users.id, userId))
+  }
 }
 
 
@@ -56,14 +62,4 @@ function toUser(row: UserRow): User {
     tokenVersion: row.tokenVersion,
     createdAt: row.createdAt,
   }
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  let current: unknown = error
-  for (let depth = 0; current && depth < 3; depth += 1) {
-    const candidate = current as { errno?: unknown; code?: unknown; cause?: unknown }
-    if (candidate.errno === UNIQUE_VIOLATION || candidate.code === UNIQUE_VIOLATION) return true
-    current = candidate.cause
-  }
-  return false
 }

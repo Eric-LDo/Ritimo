@@ -6,6 +6,7 @@ export interface UserRepository {
   create(data: NewUser): Promise<User>
   findByGoogleId(googleId: string): Promise<User | null>
   linkGoogleAccount(userId: string, googleId: string): Promise<User>
+  updatePassword(userId: string, passwordHash: string): Promise<void>
 }
 
 export class EmailAlreadyInUseError extends Error {

@@ -6,7 +6,11 @@ import type { AuthService } from "./modules/auth/auth.service"
 import { googleAuthController } from "./modules/auth/google/google-auth.controller"
 import type { GoogleAuthService } from "./modules/auth/google/google-auth.service"
 import type { GoogleOAuthClient } from "./modules/auth/google/google-oauth.client"
+import { passwordResetController } from "./modules/auth/password-reset/password-reset.controller"
+import type { PasswordResetService } from "./modules/auth/password-reset/password-reset.service"
 import type { TokenService } from "./modules/auth/token.service"
+import { goalsController } from "./modules/goals/goals.controller"
+import type { GoalService } from "./modules/goals/goal.service"
 import type { UserService } from "./modules/users/user.service"
 import { usersController } from "./modules/users/users.controller"
 import { errorHandler } from "./shared/http/error-handler"
@@ -21,6 +25,8 @@ export type AppDependencies = {
   googleOAuthClient: GoogleOAuthClient
   userService: UserService
   tokenService: TokenService
+  passwordResetService: PasswordResetService
+  goalService: GoalService
 }
 
 export function createApp({
@@ -31,6 +37,8 @@ export function createApp({
   googleOAuthClient,
   userService,
   tokenService,
+  passwordResetService,
+  goalService,
 }: AppDependencies) {
   return (
     new Elysia()
@@ -47,6 +55,8 @@ export function createApp({
       .use(authController(authService, config))
       .use(googleAuthController(googleAuthService, googleOAuthClient, config, logger))
       .use(usersController(userService, tokenService))
+      .use(passwordResetController(passwordResetService))
+      .use(goalsController(goalService, tokenService))
   )
 }
 

@@ -1,3 +1,5 @@
+import { isValidTimeZone } from "../shared/time/week"
+
 export type AppConfig = {
   nodeEnv: "development" | "test" | "production"
   port: number
@@ -11,6 +13,8 @@ export type AppConfig = {
   googleClientSecret?: string
   googleRedirectUri: string
   frontendUrl: string
+  timeZone: string
+  passwordResetTtlSeconds: number
 }
 
 export type LogLevel = "debug" | "info" | "warn" | "error"
@@ -36,6 +40,8 @@ export function loadConfig(env: Env = Bun.env): AppConfig {
     googleClientSecret: env.GOOGLE_CLIENT_SECRET?.trim() || undefined,
     googleRedirectUri: env.GOOGLE_REDIRECT_URI?.trim() || `http://localhost:${port}/auth/google/callback`,
     frontendUrl: (env.FRONTEND_URL?.trim() || corsAllowedOrigins[0] || "http://localhost:3000").replace(/\/$/, ""),
+    timeZone: parseTimeZone(env.APP_TIME_ZONE),
+    passwordResetTtlSeconds: parseDuration(env.PASSWORD_RESET_TTL ?? "30m"),
   }
 }
 
@@ -71,4 +77,12 @@ function parseNodeEnv(value: string | undefined): AppConfig["nodeEnv"] {
 
 function parseLogLevel(value: string | undefined): LogLevel {
   return value === "debug" || value === "warn" || value === "error" ? value : "info"
+}
+
+function parseTimeZone(value: string | undefined): string {
+  const timeZone = value?.trim() || "America/Sao_Paulo"
+  if (!isValidTimeZone(timeZone)) {
+    throw new Error(`config: fuso horário inválido "${timeZone}" (use um nome IANA, como America/Sao_Paulo)`)
+  }
+  return timeZone
 }

@@ -9,6 +9,7 @@ import { UserService } from "../src/modules/users/user.service"
 import { silentLogger } from "../src/shared/logger"
 import { FakeGoogleOAuthClient } from "./support/fake-google-oauth.client"
 import { InMemoryUserRepository } from "./support/in-memory-user.repository"
+import { buildTestServices } from "./support/test-services"
 
 const FRONTEND_ORIGIN = "http://localhost:3000"
 
@@ -23,6 +24,7 @@ function buildApp() {
   const users = new InMemoryUserRepository()
   const tokenService = new JwtTokenService(config.jwtSecret, config.jwtAccessTtlSeconds, config.jwtRefreshTtlSeconds)
   const authService = new AuthService(users, new BunPasswordHasher(), tokenService)
+  const extra = buildTestServices(users, config)
   return createApp({
     config,
     logger: silentLogger,
@@ -31,6 +33,8 @@ function buildApp() {
     googleOAuthClient: new FakeGoogleOAuthClient(),
     userService: new UserService(users),
     tokenService,
+    goalService: extra.goalService,
+    passwordResetService: extra.passwordResetService,
   })
 }
 

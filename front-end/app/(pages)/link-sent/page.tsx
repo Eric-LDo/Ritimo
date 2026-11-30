@@ -1,27 +1,60 @@
-/* eslint-disable @next/next/no-html-link-for-pages */
-/* eslint-disable @next/next/no-img-element */
 "use client"
-import { useState } from "react";
-import { Mail } from "lucide-react";
 
+import { useState } from "react"
+import { Mail } from "lucide-react"
+import Banner from "@/app/components/Banner"
+import Button from "@/app/components/Button"
+import IconBadge from "@/app/components/IconBadge"
+import { AuthFooter, AuthHeader, AuthLayout, FooterLink } from "@/app/components/AuthLayout"
+import { AuthService } from "@/app/services/auth/auth.service"
+import { useCountdown } from "@/app/lib/useCountdown"
+import { useRecoveryEmail } from "@/app/lib/password-recovery"
+import { formatCountdown, translateError, type Notice } from "@/app/lib/auth-helpers"
 
-export default function Page(){
-    const [ error, setError ] = useState()
-    return(
-        <div className="flex justify-center items-center h-screen">
-        <main className="w-drawer gap-8 flex flex-col ">
-            <div className="bg-primary-soft w-14 h-14 rounded-full flex justify-center items-center">
-                <Mail className="text-primary"/>
-            </div>
-          <div>
-            <h1 className="text-title size-7 w-full " >Confira seu e-mail</h1>
-            <p className="text-text-muted">Se existir uma conta com <span className="text-text">mari****.albuquerque@gmail.com</span>, você vai receber um link em alguns minutos. Ele vale por 1 hora.</p>
-          </div>
-            
-            <button className="ritmo-secondary" type="submit">Enviar link</button>
-            <span className="w-full flex justify-center gap-1 text-text-muted text-xs">Não chegou? Olhe a caixa de spam ou promoções.</span>
-          <span className="w-full flex justify-center gap-1 text-text-muted text-[14px]">Lembrou a senha? <a href="/" className="text-primary-text underline">Voltar para entrar</a></span>
-        </main>
-    </div>
-    )
+export default function Page() {
+  const email = useRecoveryEmail()
+  const { remaining, active, start } = useCountdown()
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  async function handleResend() {
+    if (!email) return
+    setNotice(null)
+    setSubmitting(true)
+    try {
+      await AuthService.requestPasswordReset({ email })
+      start(60)
+    } catch (error) {
+      setNotice(translateError(error, "forgot-password").banner ?? null)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <AuthLayout>
+      <IconBadge icon={Mail} />
+      <AuthHeader
+        title="Confira seu e-mail"
+        description={
+          <>
+            Se existir uma conta com <span className="text-text">{email ?? "o e-mail informado"}</span>, você vai receber
+            um link em alguns minutos. Ele vale por 1 hora.
+          </>
+        }
+      />
+
+      <div className="flex flex-col gap-3">
+        {notice && <Banner tone={notice.tone}>{notice.text}</Banner>}
+        <Button variant="secondary" onClick={handleResend} loading={submitting} loadingLabel="Enviando…" disabled={active || !email}>
+          {active ? `Reenviar em ${formatCountdown(remaining)}` : "Reenviar link"}
+        </Button>
+        <p className="text-center text-caption text-text-muted">Não chegou? Olhe a caixa de spam ou promoções.</p>
+      </div>
+
+      <AuthFooter>
+        Lembrou a senha? <FooterLink href="/">Voltar para entrar</FooterLink>
+      </AuthFooter>
+    </AuthLayout>
+  )
 }

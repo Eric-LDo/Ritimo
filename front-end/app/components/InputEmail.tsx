@@ -1,22 +1,17 @@
-type Props ={
-    error?:boolean
-}
+import Field, { type FieldProps } from "./Field"
 
-export default function InputEmail({error}:Props) {
-    return(
-        <div className="input-label">
-            <label htmlFor="email">E-mail</label>
+type Props = Omit<FieldProps, "label" | "type"> & { label?: string }
 
-            <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                placeholder="voce@exemplo.com"
-                className={error? "border-danger" : ""}
-                required
-            />
-        </div>
-    )
-    
+export default function InputEmail({ label = "E-mail", ...props }: Props) {
+  return (
+    <Field
+      label={label}
+      type="email"
+      name="email"
+      autoComplete="email"
+      inputMode="email"
+      placeholder="voce@email.com"
+      {...props}
+    />
+  )
 }

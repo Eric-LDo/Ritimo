@@ -5,8 +5,8 @@ type Props = {
 }
 export default function Logo({text = "ritmo"}:Props){
     return(
-        <div className="flex items-center gap-2 size-5 font-semibold w-full">
-            <img src="logo.svg" alt="logo" />
+        <div className="flex w-full items-center gap-2 text-title">
+            <img src="/logo.svg" alt="" className="size-7" />
             {text}
         </div>
     )

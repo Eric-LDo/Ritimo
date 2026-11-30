@@ -1,49 +1,16 @@
-"use client";
+import Field, { type FieldProps } from "./Field"
 
-import { useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+type Props = Omit<FieldProps, "label" | "type"> & { label?: string }
 
-type PasswordProps = {
-  error?:boolean;
-  placeholder?:string;
-  label?:string
-};
-
-
-
-
-const InputPassword = ({ error, label="Senha", placeholder="Sua senha"}: PasswordProps) => {
-  const [visivel, setVisivel] = useState(false);
-  const Icone = visivel ? EyeOff : Eye;
-
+export default function InputPassword({ label = "Senha", ...props }: Props) {
   return (
-    <div className="input-label">
-      <label htmlFor="senha" className="">
-        {label}
-      </label>
-
-      <div className="relative">
-        <input
-          id="senha"
-          name="senha"
-          type={visivel ? "text" : "password"}
-          placeholder={placeholder}
-          className={error? "border-danger" : ""}
-          required
-        />
-
-        <button
-          type="button"
-          aria-label={visivel ? "Ocultar senha" : "Mostrar senha"}
-          aria-controls="senha"
-          onClick={() => setVisivel((valor) => !valor)}
-          className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-md text-muted hover:text-text"
-        >
-          <Icone className="ritmo-icon-button" aria-hidden="true" />
-        </button>
-      </div>
-    </div>
-  );
+    <Field
+      label={label}
+      type="password"
+      name="password"
+      autoComplete="current-password"
+      placeholder="Sua senha"
+      {...props}
+    />
+  )
 }
-
-export default InputPassword

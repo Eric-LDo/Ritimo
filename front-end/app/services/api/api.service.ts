@@ -15,6 +15,10 @@ export class ApiService {
         return `${this.resolveBaseUrl()}${normalizedEndpoint}`
     }
 
+    static url(endpoint: string) {
+        return this.buildUrl(endpoint)
+    }
+
     static async authPost(endpoint: string, body: unknown): Promise<Response> {
         
         return await  fetch(

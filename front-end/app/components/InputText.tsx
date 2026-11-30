@@ -1,25 +1,16 @@
-type Props = {
-  error?:boolean;
-  placeholder?:string;
-  label?:string;
-  name?:string;
-};
+import Field, { type FieldProps } from "./Field"
 
-export default function InputText({error, label="Nome", placeholder="Como podemos te chamar?", name="name"}:Props) {
-    return(
-        <div className="input-label">
-            <label htmlFor="text">{label}</label>
+type Props = Omit<FieldProps, "label" | "type"> & { label?: string }
 
-            <input
-                id={name}
-                name={name}
-                type="text"
-                autoComplete="name"
-                placeholder={placeholder}
-                className={error? "border-danger" : ""}
-                required
-            />
-        </div>
-    )
-    
+export default function InputText({ label = "Nome", ...props }: Props) {
+  return (
+    <Field
+      label={label}
+      type="text"
+      name="name"
+      autoComplete="name"
+      placeholder="Como podemos te chamar?"
+      {...props}
+    />
+  )
 }

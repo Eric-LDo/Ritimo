@@ -1,53 +1,121 @@
-/* eslint-disable @next/next/no-img-element */
+
 "use client"
 
+import { Suspense, useState, type FormEvent } from "react"
+import Link from "next/link"
+import { useRouter, useSearchParams } from "next/navigation"
+import Banner from "./components/Banner"
+import Button from "./components/Button"
+import Divider from "./components/Divider"
+import InputEmail from "./components/InputEmail"
+import InputPassword from "./components/InputPassword"
+import { AuthFooter, AuthHeader, AuthLayout, FooterLink } from "./components/AuthLayout"
+import { AuthService } from "./services/auth/auth.service"
+import { noticeFromUrl, isValidEmail, messages, translateError, type Notice } from "./lib/auth-helpers"
 
-import InputEmail from "./components/InputEmail";
-import InputPassword  from "./components/InputPassword";
-import AvisoErro from "./components/AvisoErro"
-import { useState } from "react";
-import Logo from "./components/Logo";
 
+function UrlNotice({ position }: { position: "top" | "form" }) {
+  const notice = noticeFromUrl(useSearchParams())
+  if (!notice || notice.position !== position) return null
+  return <Banner tone={notice.tone}>{notice.text}</Banner>
+}
 
 export default function Home() {
-  const [ error, setError ] = useState('')
+
+  const router = useRouter()
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [emailError, setEmailError] = useState("")
+  const [passwordError, setPasswordError] = useState("")
+  const [passwordInvalid, setPasswordInvalid] = useState(false)
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  function validateEmail(value: string) {
+    setEmailError(isValidEmail(value) ? "" : messages.invalidEmail)
+  }
+
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const emailOk = isValidEmail(email)
+    setEmailError(emailOk ? "" : messages.invalidEmail)
+    setPasswordError(password ? "" : messages.emptyPassword)
+    if (!emailOk || !password) return
+
+    setNotice(null)
+    setPasswordInvalid(false)
+    setSubmitting(true)
+    try {
+      await AuthService.login({ email: email.trim(), password: password })
+      router.push("/home")
+    } catch (error) {
+      const screenError = translateError(error, "login")
+      setNotice(screenError.banner ?? null)
+      setPasswordInvalid(screenError.field?.name === "password")
+      setSubmitting(false)
+    }
+  }
+
+  function handleGoogleLogin() {
+    window.location.assign(AuthService.googleLoginUrl())
+  }
+
   return (
-    <div className="flex justify-center items-center h-screen">
-        <main className="w-drawer gap-8 flex flex-col ">
-          <Logo />
-          <div>
-            <h1 className="text-title" >Entrar</h1>
-            <p>Que bom te ver de novo continue de onde parou na sua semana.</p>
-          </div>
-          <form action="" className="flex flex-col gap-4">
-            <button className="ritmo-outlined  w-full" type="button">
-              <img src="google.svg" alt="icone da google" />
-              Continuar com Google
-            </button>
-            {error && <AvisoErro>{error}</AvisoErro>}
-            <div className="my-4 flex items-center gap-3">
-              <span aria-hidden="true" className="h-px flex-1 bg-divider" />
-              <span className="whitespace-nowrap text-small text-muted">
-                ou com e-mail
-              </span>
-              <span aria-hidden="true" className="h-px flex-1 bg-divider" />
-            </div>
-            <InputEmail 
-              error={error? true: false} 
-            />
-            <InputPassword
-              error={error? true: false}
-            />
-            <div className="w-full flex justify-end"><a
-                  href="#"
-                  className="text-small-strong text-text-muted hover:text-primary-text underline"
-            >
-              Esqueci minha senha
-            </a></div>
-            <button className="ritmo-primary" type="submit">Entrar</button>
-          </form>
-          <span className="w-full flex justify-center gap-1">Ainda não tem conta? <a href="create" className="text-primary-text underline">Criar conta</a></span>
-        </main>
-    </div>
-  );
+
+    <AuthLayout>
+      {!notice && (
+        <Suspense fallback={null}>
+          <UrlNotice position="top" />
+        </Suspense>
+      )}
+      <AuthHeader logo title="Entrar" description="Que bom te ver de novo. Continue de onde parou na sua semana." />
+
+      <form noValidate onSubmit={handleLogin} className="flex flex-col gap-4">
+        <Button variant="google" onClick={handleGoogleLogin} disabled={submitting}>
+          Continuar com Google
+        </Button>
+        {notice ? (
+          <Banner tone={notice.tone}>{notice.text}</Banner>
+        ) : (
+          <Suspense fallback={null}>
+            <UrlNotice position="form" />
+          </Suspense>
+        )}
+        <Divider />
+        <InputEmail
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value)
+            if (emailError && isValidEmail(e.target.value)) setEmailError("")
+          }}
+          onBlur={() => email && validateEmail(email)}
+          error={emailError}
+          disabled={submitting}
+        />
+        <InputPassword
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value)
+            if (passwordError) setPasswordError("")
+            if (passwordInvalid) setPasswordInvalid(false)
+          }}
+          error={passwordError}
+          invalid={passwordInvalid}
+          disabled={submitting}
+        />
+        <div className="flex justify-end">
+          <Link href="/forget" className="text-small text-text-muted underline transition-colors hover:text-primary-text">
+            Esqueci minha senha
+          </Link>
+        </div>
+        <Button type="submit" loading={submitting} loadingLabel="Entrando…">
+          Entrar
+        </Button>
+      </form>
+
+      <AuthFooter>
+        Ainda não tem conta? <FooterLink href="/create">Criar conta</FooterLink>
+      </AuthFooter>
+    </AuthLayout>
+  )
 }
